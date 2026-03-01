@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>飞行小飞机 - 打飞机游戏</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* 手机适配样式 */
+        @media (max-width: 768px) {
+            #startScreen h1 {
+                font-size: 32px;
+            }
+            #startScreen p {
+                font-size: 14px;
+            }
+            #scoreDisplay {
+                padding: 10px;
+            }
+            #scoreDisplay p {
+                font-size: 14px;
+                margin: 5px 0;
+            }
+            #startScreen button, #closeShopButton {
+                padding: 12px 30px;
+                font-size: 16px;
+                margin: 8px;
+            }
+            #shopScreen h2 {
+                font-size: 24px;
+            }
+            #shopScreen p {
+                font-size: 14px;
+            }
+            .shop-item {
+                padding: 15px;
+                margin: 10px 0;
+            }
+            .shop-item h3 {
+                font-size: 18px;
+                margin-bottom: 8px;
+            }
+            .shop-item p {
+                font-size: 12px;
+                margin: 5px 0;
+            }
+            .shop-buy {
+                padding: 8px 20px;
+                font-size: 14px;
+                margin-top: 10px;
+            }
+            #score {
+                font-size: 16px;
+                padding: 5px 10px;
+            }
+            #fireButton {
+                width: 60px;
+                height: 60px;
+                font-size: 14px;
+                bottom: 10px;
+                right: 10px;
+            }
+            #autoFireButton {
+                width: 80px;
+                height: 60px;
+                font-size: 14px;
+                bottom: 10px;
+                right: 80px;
+                background-color: #4CAF50;
+            }
+            #autoFireButton.active {
+                background-color: #ff6600;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>飞行小飞机</h1>
+        <p>控制说明:</p>
+        <p>方向键/滑动屏幕: 移动飞机</p>
+        <p>空格键/点击按钮: 发射弹幕</p>
+        <div id="scoreDisplay">
+            <p>最高分: <span id="highScore">0</span></p>
+            <p>累计积分: <span id="totalScore">0</span></p>
+        </div>
+        <button id="startButton">开始游戏</button>
+        <button id="shopButton">兑换商店</button>
+    </div>
+    
+    <div id="shopScreen" style="display: none;">
+        <h2>兑换商店</h2>
+        <p>累计积分: <span id="shopTotalScore">0</span></p>
+        <div id="shopItems">
+            <div class="shop-item">
+                <h3>双倍积分Buff</h3>
+                <p>开局获得双倍积分buff效果（所有得分翻倍）</p>
+                <p>消耗: 1000积分</p>
+                <p>剩余兑换次数: <span id="doubleScoreCount">0</span></p>
+                <button class="shop-buy" data-item="doubleScore">兑换</button>
+            </div>
+            <div class="shop-item">
+                <h3>护盾Buff</h3>
+                <p>开局获得护盾（抵挡2次攻击）</p>
+                <p>消耗: 1500积分</p>
+                <p>剩余兑换次数: <span id="shieldCount">0</span></p>
+                <button class="shop-buy" data-item="shield">兑换</button>
+            </div>
+            <div class="shop-item">
+                <h3>双子弹Buff</h3>
+                <p>开局获得双子弹（3层）</p>
+                <p>消耗: 2000积分</p>
+                <p>剩余兑换次数: <span id="doubleBulletCount">0</span></p>
+                <button class="shop-buy" data-item="doubleBullet">兑换</button>
+            </div>
+        </div>
+        <button id="closeShopButton">返回</button>
+    </div>
+    
+    <div id="game-container" style="display: none;">
+        <div id="score">分数: 0</div>
+        <canvas id="gameCanvas"></canvas>
+        <button id="fireButton">开火</button>
+        <button id="autoFireButton">自动开火</button>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
