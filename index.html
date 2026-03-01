@@ -85,7 +85,9 @@
             <p>累计积分: <span id="totalScore">0</span></p>
         </div>
         <button id="startButton">开始游戏</button>
+        <button id="continueButton" style="display: none;">继续游戏</button>
         <button id="shopButton">兑换商店</button>
+        <button id="autoFireButton">自动开火</button>
     </div>
     
     <div id="shopScreen" style="display: none;">
@@ -121,7 +123,15 @@
         <div id="score">分数: 0</div>
         <canvas id="gameCanvas"></canvas>
         <button id="fireButton">开火</button>
-        <button id="autoFireButton">自动开火</button>
+    </div>
+    
+    <div id="victoryScreen" style="display: none;">
+        <h1>🎉 AG 我们赢了！🎉</h1>
+        <p>恭喜你击败了BOSS！</p>
+        <p>最终分数: <span id="victoryScore">0</span></p>
+        <p>累计积分: <span id="victoryTotalScore">0</span></p>
+        <button id="victoryRestartButton">再玩一次</button>
+        <button id="victoryShopButton">兑换商店</button>
     </div>
     
     <script src="script.js"></script>

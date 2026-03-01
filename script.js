@@ -4,9 +4,15 @@ const ctx = canvas.getContext('2d');
 const scoreElement = document.getElementById('score');
 const fireButton = document.getElementById('fireButton');
 const autoFireButton = document.getElementById('autoFireButton');
+const victoryScreen = document.getElementById('victoryScreen');
+const victoryScore = document.getElementById('victoryScore');
+const victoryTotalScore = document.getElementById('victoryTotalScore');
+const victoryRestartButton = document.getElementById('victoryRestartButton');
+const victoryShopButton = document.getElementById('victoryShopButton');
 const startScreen = document.getElementById('startScreen');
 const gameContainer = document.getElementById('game-container');
 const startButton = document.getElementById('startButton');
+const continueButton = document.getElementById('continueButton');
 const shopButton = document.getElementById('shopButton');
 const shopScreen = document.getElementById('shopScreen');
 const closeShopButton = document.getElementById('closeShopButton');
@@ -64,6 +70,7 @@ let isTouching = false;
 let enemyBullets = [];
 
 let gameRunning = false;
+let savedGameState = null; // 保存的游戏状态（用于继续游戏）
 let autoFire = false; // 自动开火状态
 let score = 0;
 let player = {
@@ -93,7 +100,7 @@ let scaleFactor = 1; // 缩放因子，用于适配不同屏幕大小
 let boss = null;
 let bossSpawned = false;
 let bossHasAppeared = false; // BOSS是否已经出现过（防止重复生成）
-let bossHealth = 600; // BOSS血量调整为600
+let bossHealth = 800; // BOSS血量调整为800（增加200）
 let bossAttackPattern = 0; // BOSS攻击模式（0: 3波弹幕，1: 6发矩阵弹幕，2: 单发追踪弹幕，3: 三线弹幕）
 let bossAttackTimer = 0; // BOSS攻击计时器
 let bossAttackInterval = 120; // BOSS攻击间隔（2秒，更频繁）
@@ -228,7 +235,64 @@ fireButton.addEventListener('click', () => {
 autoFireButton.addEventListener('click', () => {
     autoFire = !autoFire;
     autoFireButton.classList.toggle('active');
+    
+    // 显示提示信息
+    if (autoFire) {
+        showToast('🔥 自动开火已开启！');
+    } else {
+        showToast('❄️ 自动开火已关闭');
+    }
 });
+
+// 显示提示信息
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.textContent = message;
+    toast.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 20px 40px;
+        border-radius: 10px;
+        font-size: 24px;
+        font-weight: bold;
+        z-index: 1000;
+        animation: fadeInOut 2s ease-in-out;
+    `;
+    document.body.appendChild(toast);
+    
+    // 2秒后移除提示
+    setTimeout(() => {
+        document.body.removeChild(toast);
+    }, 2000);
+}
+
+// 添加淡入淡出动画
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes fadeInOut {
+        0% {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+        20% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        80% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+    }
+`;
+document.head.appendChild(style);
 
 // 绘制玩家飞机
 function drawPlayer() {
@@ -1464,6 +1528,9 @@ function checkCollisions() {
                     scoreElement.textContent = `分数: ${score}`;
                     // 增加游戏速度
                     gameSpeed = 1.4;
+                    
+                    // 显示胜利画面
+                    showVictory();
                 }
             }
         }
@@ -1635,10 +1702,10 @@ function checkCollisions() {
                     break;
                 case 'fireRate':
                     // 增加射速（减少子弹发射间隔）
-                    bulletCooldown = Math.max(bulletCooldown - 2, 2);
+                    bulletCooldown = Math.max(bulletCooldown - 1, 6); // 设置最低值为6，避免射速太快
                     // 设置buff效果持续时间
                     setTimeout(() => {
-                        bulletCooldown = Math.min(bulletCooldown + 2, 10);
+                        bulletCooldown = Math.min(bulletCooldown + 1, 10);
                     }, buffDuration);
                     break;
                 case 'score':
@@ -1679,6 +1746,34 @@ function checkCollisions() {
             buffs.splice(index, 1);
         }
     });
+}
+
+// 显示胜利画面
+function showVictory() {
+    gameRunning = false;
+    
+    // 更新最高分
+    if (score > highScore) {
+        highScore = score;
+    }
+    
+    // 更新累计积分
+    totalScore += score;
+    
+    // 保存数据
+    saveScore();
+    
+    // 播放胜利音效
+    audio.buff.currentTime = 0;
+    audio.buff.play().catch(e => console.log('Audio play failed:', e));
+    
+    // 显示胜利画面
+    gameContainer.style.display = 'none';
+    victoryScreen.style.display = 'block';
+    
+    // 更新胜利画面信息
+    victoryScore.textContent = score;
+    victoryTotalScore.textContent = totalScore;
 }
 
 // 游戏结束处理
@@ -1726,8 +1821,7 @@ function resetGameState() {
     player.doubleBullet = false;
     player.doubleBulletStack = 0;
     player.speedBuffActive = false;
-    autoFire = false; // 重置自动开火状态
-    autoFireButton.classList.remove('active'); // 移除自动开火按钮激活状态
+    // 不重置自动开火状态，保持用户在开始界面设置的值
     // 清除双子弹定时器
     if (player.doubleBulletTimer) {
         clearTimeout(player.doubleBulletTimer);
@@ -1750,7 +1844,7 @@ function resetGameState() {
     enemySpawnRate = 75;
     bulletCooldown = 10;
     buffDropRate = 0.2;
-    buffDuration = 2500; // 重置buff持续时间
+    buffDuration = 10000; // 重置buff持续时间（10秒）
     frameCount = 0;
     
     // 重置键盘状态
@@ -1766,6 +1860,9 @@ function resetGameState() {
     touchStartY = 0;
     touchMoveX = 0;
     touchMoveY = 0;
+    
+    // 隐藏胜利画面
+    victoryScreen.style.display = 'none';
 }
 
 // 游戏主循环
@@ -1864,18 +1961,32 @@ function gameLoop() {
 }
 
 // 开始游戏函数
-function startGame() {
+function startGame(isContinue = false) {
     // 隐藏开始界面
     startScreen.style.display = 'none';
     shopScreen.style.display = 'none';
     // 显示游戏界面
     gameContainer.style.display = 'block';
     
-    // 自适应canvas大小
-    resizeCanvas();
-    
-    // 应用开局获得的buff
-    applyStartBuffs();
+    // 如果是继续游戏，恢复保存的状态
+    if (isContinue && savedGameState) {
+        restoreGameState();
+    } else {
+        // 新游戏，重置状态
+        resetGameState();
+        // 自适应canvas大小
+        resizeCanvas();
+        
+        // 应用开局获得的buff
+        applyStartBuffs();
+        
+        // 确保自动开火按钮状态正确
+        if (autoFire) {
+            autoFireButton.classList.add('active');
+        } else {
+            autoFireButton.classList.remove('active');
+        }
+    }
     
     // 初始化游戏
     if (!gameRunning) {
@@ -1979,6 +2090,105 @@ function applyStartBuffs() {
     }
 }
 
+// 保存游戏状态
+function saveGameState() {
+    savedGameState = {
+        score: score,
+        player: {
+            x: player.x,
+            y: player.y,
+            speed: player.speed,
+            shield: player.shield,
+            shieldHealth: player.shieldHealth,
+            doubleBullet: player.doubleBullet,
+            doubleBulletStack: player.doubleBulletStack,
+            speedBuffActive: player.speedBuffActive,
+            doubleScoreActive: player.doubleScoreActive
+        },
+        bullets: player.bullets.map(b => ({...b})),
+        enemies: enemies.map(e => ({...e})),
+        buffs: buffs.map(b => ({...b})),
+        enemyBullets: enemyBullets.map(b => ({...b})),
+        trackingBullets: trackingBullets.map(b => ({...b})),
+        boss: boss ? {...boss} : null,
+        bossSpawned: bossSpawned,
+        bossHasAppeared: bossHasAppeared,
+        bossAttackPattern: bossAttackPattern,
+        bossAttackTimer: bossAttackTimer,
+        bossAttackPhase: bossAttackPhase,
+        gameSpeed: gameSpeed,
+        enemySpeed: enemySpeed,
+        enemySpawnRate: enemySpawnRate,
+        bulletCooldown: bulletCooldown,
+        frameCount: frameCount,
+        autoFire: autoFire
+    };
+    
+    // 显示继续按钮
+    continueButton.style.display = 'inline-block';
+}
+
+// 恢复游戏状态
+function restoreGameState() {
+    if (!savedGameState) return;
+    
+    // 恢复分数
+    score = savedGameState.score;
+    scoreElement.textContent = `分数: ${score}`;
+    
+    // 恢复玩家状态
+    player.x = savedGameState.player.x;
+    player.y = savedGameState.player.y;
+    player.speed = savedGameState.player.speed;
+    player.shield = savedGameState.player.shield;
+    player.shieldHealth = savedGameState.player.shieldHealth;
+    player.doubleBullet = savedGameState.player.doubleBullet;
+    player.doubleBulletStack = savedGameState.player.doubleBulletStack;
+    player.speedBuffActive = savedGameState.player.speedBuffActive;
+    player.doubleScoreActive = savedGameState.player.doubleScoreActive;
+    
+    // 恢复子弹
+    player.bullets = savedGameState.bullets.map(b => ({...b}));
+    
+    // 恢复敌人
+    enemies = savedGameState.enemies.map(e => ({...e}));
+    
+    // 恢复buff
+    buffs = savedGameState.buffs.map(b => ({...b}));
+    
+    // 恢复敌人子弹
+    enemyBullets = savedGameState.enemyBullets.map(b => ({...b}));
+    
+    // 恢复追踪子弹
+    trackingBullets = savedGameState.trackingBullets.map(b => ({...b}));
+    
+    // 恢复BOSS
+    boss = savedGameState.boss ? {...savedGameState.boss} : null;
+    bossSpawned = savedGameState.bossSpawned;
+    bossHasAppeared = savedGameState.bossHasAppeared;
+    bossAttackPattern = savedGameState.bossAttackPattern;
+    bossAttackTimer = savedGameState.bossAttackTimer;
+    bossAttackPhase = savedGameState.bossAttackPhase;
+    
+    // 恢复游戏参数
+    gameSpeed = savedGameState.gameSpeed;
+    enemySpeed = savedGameState.enemySpeed;
+    enemySpawnRate = savedGameState.enemySpawnRate;
+    bulletCooldown = savedGameState.bulletCooldown;
+    frameCount = savedGameState.frameCount;
+    autoFire = savedGameState.autoFire;
+    
+    // 更新自动开火按钮状态
+    if (autoFire) {
+        autoFireButton.classList.add('active');
+    } else {
+        autoFireButton.classList.remove('active');
+    }
+    
+    // 隐藏继续按钮
+    continueButton.style.display = 'none';
+}
+
 // 更新分数显示
 function updateScoreDisplay() {
     highScoreElement.textContent = highScore;
@@ -2042,7 +2252,14 @@ document.querySelectorAll('.shop-buy').forEach(button => {
 });
 
 // 点击开始按钮开始游戏
-startButton.addEventListener('click', startGame);
+startButton.addEventListener('click', () => {
+    startGame(false);
+});
+
+// 点击继续按钮继续游戏
+continueButton.addEventListener('click', () => {
+    startGame(true);
+});
 
 // 点击画布移动飞机（游戏运行时）或开始游戏（游戏未运行时）
 canvas.addEventListener('click', (e) => {
@@ -2063,8 +2280,23 @@ canvas.addEventListener('click', (e) => {
         }, 1000);
     } else {
         // 游戏未运行时，开始游戏
-        startGame();
+        startGame(false);
     }
+});
+
+// 胜利画面按钮事件
+victoryRestartButton.addEventListener('click', () => {
+    victoryScreen.style.display = 'none';
+    startScreen.style.display = 'block';
+    updateScoreDisplay();
+    resetGameState();
+});
+
+victoryShopButton.addEventListener('click', () => {
+    victoryScreen.style.display = 'none';
+    startScreen.style.display = 'block';
+    shopScreen.style.display = 'block';
+    updateScoreDisplay();
 });
 
 // 初始化游戏
